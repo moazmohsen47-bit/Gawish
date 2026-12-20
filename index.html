@@ -1,0 +1,192 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Gawish MOTORS</title>
+<meta name="description" content="برنامج جاويش موتورز">
+<meta name="robots" content="noindex">
+<meta name="theme-color" content="#0e0e10">
+<link rel="manifest" href="manifest.json">
+<link rel="icon" type="image/png" href="icon-192.png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="جاويش">
+<meta name="apple-mobile-web-app-status-bar-style" content="black">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;700&family=Cormorant+Garamond:ital,wght@1,300&display=swap">
+<style>
+  :root {
+    --bg: #0e0e10; --surface: #232327; --border: #34343a;
+    --text: #f4f4f5; --muted: #b4b4bb; --primary: #e3262f; --primary-text: #ffffff;
+    --danger: #f87171; --radius: 12px;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; height: 100%; background: var(--bg); color: var(--text);
+    font-family: Cairo, system-ui, -apple-system, "Segoe UI", sans-serif; font-size: 16px; }
+  body { -webkit-tap-highlight-color: transparent; }
+  .hidden { display: none !important; }
+
+  /* صفحة التثبيت */
+  #landing { min-height: 100%; display: flex; flex-direction: column; align-items: center;
+    padding: calc(32px + env(safe-area-inset-top)) 24px calc(32px + env(safe-area-inset-bottom)); text-align: center; }
+  #landing img.logo { width: 128px; height: 128px; border-radius: 28px; box-shadow: 0 8px 28px rgba(0,0,0,.45); }
+  h1 { font-size: 24px; margin: 16px 0 4px; }
+  p.sub { color: var(--muted); margin: 0 0 24px; font-size: 15px; }
+  .card { width: 100%; max-width: 420px; background: var(--surface); border: 1px solid var(--border);
+    border-radius: var(--radius); padding: 16px; margin-bottom: 16px; text-align: start; }
+  .card h2 { font-size: 18px; margin: 0 0 8px; }
+  .card ol { margin: 0; padding-inline-start: 20px; line-height: 1.9; }
+  .btn { display: flex; align-items: center; justify-content: center; gap: 8px; width: 100%; max-width: 420px;
+    min-height: 48px; border-radius: var(--radius); border: 0; font: inherit; font-weight: 700; font-size: 17px;
+    cursor: pointer; text-decoration: none; margin-bottom: 12px; }
+  .btn.primary { background: var(--primary); color: var(--primary-text); }
+  .btn.ghost { background: transparent; color: var(--text); border: 1px solid var(--border); }
+  .note { color: var(--muted); font-size: 13px; max-width: 420px; }
+  .warn { color: var(--danger); font-weight: 700; }
+  .share-ico { display: inline-block; width: 18px; height: 18px; vertical-align: -3px; }
+
+  /* البرنامج نفسه */
+  #app { position: fixed; inset: 0; background: var(--bg); padding-top: env(safe-area-inset-top); }
+  #app iframe { width: 100%; height: 100%; border: 0; display: block; background: #fff; }
+  #splash { position: fixed; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center;
+    gap: 16px; background: var(--bg); padding: 24px; text-align: center; }
+  #splash img { width: 96px; height: 96px; border-radius: 22px; }
+  .spinner { width: 32px; height: 32px; border: 3px solid var(--border); border-top-color: var(--primary);
+    border-radius: 50%; animation: spin .8s linear infinite; }
+  @keyframes spin { to { transform: rotate(360deg); } }
+  #slow { max-width: 340px; }
+  .sig { font-family: "Cormorant Garamond", Georgia, serif; font-style: italic; font-weight: 300; font-size: 24px;
+    letter-spacing: .04em; color: #d4d4d8; direction: ltr; line-height: 1.2; margin: 0 0 10px; }
+  #splash .sig { position: absolute; left: 0; right: 0; bottom: calc(34px + env(safe-area-inset-bottom)); margin: 0; }
+</style>
+</head>
+<body>
+
+<!-- ====== التطبيق (بيظهر لما التطبيق يتفتح من الأيقونة) ====== -->
+<div id="app" class="hidden">
+  <div id="splash">
+    <img src="icon-192.png" alt="">
+    <div class="spinner" id="spin"></div>
+    <div id="slow" class="hidden">
+      <p id="slowMsg">البرنامج بياخد وقت يفتح. اتأكد إن النت شغال.</p>
+      <button class="btn primary" id="retry" type="button">حاول تاني</button>
+      <a class="btn ghost" id="openOut" target="_blank" rel="noopener">افتح في المتصفح</a>
+    </div>
+    <div class="sig">Moaz Mohsen</div>
+  </div>
+</div>
+
+<!-- ====== صفحة التثبيت (بتظهر لما الرابط يتفتح في المتصفح) ====== -->
+<main id="landing" class="hidden">
+  <img class="logo" src="icon-192.png" alt="Gawish MOTORS">
+  <h1>Gawish MOTORS</h1>
+  <div class="sig">Moaz Mohsen</div>
+  <p class="sub">نزّل برنامج جاويش على موبايلك بأيقونته</p>
+
+  <p id="notSet" class="card warn hidden">رابط البرنامج لسه متحطش في الصفحة دي. كلّم المدير.</p>
+
+  <!-- أندرويد: زرار تثبيت مباشر -->
+  <button class="btn primary hidden" id="installBtn" type="button">تثبيت التطبيق</button>
+
+  <!-- آيفون -->
+  <section class="card hidden" id="iosHelp">
+    <h2>التثبيت على الآيفون</h2>
+    <ol>
+      <li>افتح الرابط ده من <b>Safari</b>.</li>
+      <li>دوس على زرار المشاركة
+        <svg class="share-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M12 3v12M7 8l5-5 5 5M5 12v8h14v-8"/></svg>
+        تحت.</li>
+      <li>اختار <b>إضافة إلى الشاشة الرئيسية</b> (Add to Home Screen).</li>
+      <li>دوس <b>إضافة</b>، وافتح جاويش من الأيقونة.</li>
+    </ol>
+  </section>
+
+  <!-- أندرويد لو الزرار مظهرش -->
+  <section class="card hidden" id="androidHelp">
+    <h2>التثبيت على أندرويد</h2>
+    <ol>
+      <li>افتح الرابط ده من <b>Chrome</b>.</li>
+      <li>دوس على النقط الثلاثة ⋮ فوق.</li>
+      <li>اختار <b>تثبيت التطبيق</b> أو <b>إضافة إلى الشاشة الرئيسية</b>.</li>
+    </ol>
+  </section>
+
+  <p class="card hidden" id="installed">تمام، التطبيق اتثبت. افتحه من أيقونة جاويش على الموبايل.</p>
+
+  <button class="btn ghost" id="openHere" type="button">افتح البرنامج من غير تثبيت</button>
+  <p class="note">بعد التثبيت، الدخول بنفس اليوزر والباسورد بتوعك في البرنامج.</p>
+</main>
+
+<script>
+/* ============================================================
+   ⚠️ حط هنا رابط البرنامج بتاعك (الرابط اللي آخره /exec)
+   من Apps Script: Deploy > Manage deployments > Web app URL
+   ============================================================ */
+const APP_URL = 'https://script.google.com/macros/s/AKfycbzWAFtW4SjCifi00OnTVTIOJEaJ3QOhK6ujs9f-wz3EDOTl9_FLTOY99tq6Is83U8L1oA/exec';
+
+(function () {
+  const $ = id => document.getElementById(id);
+  const ready = /^https:\/\/script\.google\.com\/.+\/exec$/.test(APP_URL);
+  const standalone = window.matchMedia('(display-mode: standalone)').matches || window.navigator.standalone === true;
+  const ua = navigator.userAgent;
+  const isIOS = /iPhone|iPad|iPod/.test(ua) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+  const isAndroid = /Android/.test(ua);
+
+  if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
+
+  let timer = null;
+  function openApp() {
+    $('landing').classList.add('hidden');
+    $('app').classList.remove('hidden');
+    $('openOut').href = APP_URL;
+    if (!ready) { showSlow('رابط البرنامج لسه متحطش في الصفحة دي. كلّم المدير.'); $('retry').classList.add('hidden'); return; }
+    if (!navigator.onLine) { showSlow('مفيش نت دلوقتي. شغّل النت ودوس حاول تاني.'); return; }
+    const old = document.querySelector('#app iframe'); if (old) old.remove();
+    const f = document.createElement('iframe');
+    f.src = APP_URL;
+    f.title = 'Gawish MOTORS';
+    f.allow = 'camera; clipboard-read; clipboard-write; fullscreen';
+    f.referrerPolicy = 'strict-origin';
+    f.addEventListener('load', () => { clearTimeout(timer); $('splash').classList.add('hidden'); });
+    $('app').appendChild(f);
+    $('splash').classList.remove('hidden'); $('spin').classList.remove('hidden'); $('slow').classList.add('hidden');
+    clearTimeout(timer);
+    timer = setTimeout(() => showSlow('البرنامج بياخد وقت يفتح. اتأكد إن النت شغال.'), 25000);
+  }
+  function showSlow(msg) {
+    $('splash').classList.remove('hidden'); $('spin').classList.add('hidden');
+    $('slowMsg').textContent = msg; $('slow').classList.remove('hidden');
+  }
+  $('retry').addEventListener('click', openApp);
+  $('openHere').addEventListener('click', openApp);
+  window.addEventListener('online', () => { if (!$('app').classList.contains('hidden') && !$('slow').classList.contains('hidden')) openApp(); });
+
+  if (standalone) { openApp(); return; }
+
+  // صفحة التثبيت
+  $('landing').classList.remove('hidden');
+  if (!ready) $('notSet').classList.remove('hidden');
+  if (isIOS) $('iosHelp').classList.remove('hidden');
+  else if (isAndroid) $('androidHelp').classList.remove('hidden');
+
+  let deferred = null;
+  window.addEventListener('beforeinstallprompt', e => {
+    e.preventDefault(); deferred = e;
+    $('installBtn').classList.remove('hidden'); $('androidHelp').classList.add('hidden');
+  });
+  $('installBtn').addEventListener('click', async () => {
+    if (!deferred) return;
+    deferred.prompt();
+    const r = await deferred.userChoice.catch(() => null);
+    deferred = null;
+    if (r && r.outcome === 'accepted') $('installBtn').classList.add('hidden');
+  });
+  window.addEventListener('appinstalled', () => {
+    $('installBtn').classList.add('hidden'); $('androidHelp').classList.add('hidden'); $('installed').classList.remove('hidden');
+  });
+})();
+</script>
+</body>
+</html>
