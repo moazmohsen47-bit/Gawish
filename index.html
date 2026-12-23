@@ -59,6 +59,12 @@
   #slow { max-width: 340px; }
   .sig { font-family: "Cormorant Garamond", Georgia, serif; font-style: italic; font-weight: 300; font-size: 24px;
     letter-spacing: .04em; color: #d4d4d8; direction: ltr; line-height: 1.2; margin: 0 0 10px; }
+  /* تفعيل إشعارات الكمبيوتر */
+  #noteBar { position: fixed; bottom: 20px; left: 20px; z-index: 5; width: min(360px, calc(100% - 40px)); background: var(--surface);
+    border: 1px solid var(--border); border-radius: var(--radius); padding: 16px; box-shadow: 0 12px 40px rgba(0,0,0,.5); }
+  #noteBar b { display: block; font-size: 17px; margin-bottom: 12px; }
+  #noteBar div { display: flex; gap: 8px; }
+  #noteBar .btn { margin: 0; min-height: 44px; font-size: 15px; }
   #splash .sig { position: absolute; left: 0; right: 0; bottom: calc(34px + env(safe-area-inset-bottom)); margin: 0; }
 </style>
 </head>
@@ -75,6 +81,10 @@
       <a class="btn ghost" id="openOut" target="_blank" rel="noopener">افتح في المتصفح</a>
     </div>
     <div class="sig">Moaz Mohsen</div>
+  </div>
+  <div id="noteBar" class="hidden" role="dialog" aria-label="إشعارات الكمبيوتر">
+    <b>تظهر لك الإشعارات على الكمبيوتر؟</b>
+    <div><button class="btn primary" id="noteYes" type="button">فعّل</button><button class="btn ghost" id="noteNo" type="button">مش دلوقتي</button></div>
   </div>
 </div>
 
@@ -136,18 +146,18 @@ const APP_URL = 'https://script.google.com/macros/s/AKfycbzWAFtW4SjCifi00OnTVTIO
 
   if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
 
-  let timer = null;
+  let timer = null, old = false; /* old: الفتح بالطريقة القديمة (من صفحة جوجل) لو المباشرة مش شغالة */
   function openApp() {
     $('landing').classList.add('hidden');
     $('app').classList.remove('hidden');
     $('openOut').href = APP_URL;
     if (!ready) { showSlow('رابط البرنامج لسه متحطش في الصفحة دي. كلّم المدير.'); $('retry').classList.add('hidden'); return; }
     if (!navigator.onLine) { showSlow('مفيش نت دلوقتي. شغّل النت ودوس حاول تاني.'); return; }
-    const old = document.querySelector('#app iframe'); if (old) old.remove();
-    const f = document.createElement('iframe');
-    f.src = APP_URL;
+    const was = document.querySelector('#app iframe'); if (was) was.remove();
+    const f = document.createElement('iframe'); f.id = 'gm';
+    f.src = old ? APP_URL : 'app.html';
     f.title = 'Gawish MOTORS';
-    f.allow = 'camera; clipboard-read; clipboard-write; fullscreen';
+    f.allow = 'camera; clipboard-read; clipboard-write; fullscreen; autoplay';
     f.referrerPolicy = 'strict-origin';
     f.addEventListener('load', () => { clearTimeout(timer); $('splash').classList.add('hidden'); });
     $('app').appendChild(f);
@@ -162,6 +172,34 @@ const APP_URL = 'https://script.google.com/macros/s/AKfycbzWAFtW4SjCifi00OnTVTIO
   $('retry').addEventListener('click', openApp);
   $('openHere').addEventListener('click', openApp);
   window.addEventListener('online', () => { if (!$('app').classList.contains('hidden') && !$('slow').classList.contains('hidden')) openApp(); });
+
+  /* إشعارات الكمبيوتر: البرنامج (اللي جوه الإطار) بيبعت الكلام، والصفحة دي بتطلّع الكارت.
+     بنقبل الرسالة من إطار البرنامج نفسه بس، والكلام بيتعرض كنص عادي */
+  const canNote = 'Notification' in window && !isIOS && !isAndroid;
+  function fromApp(e) {
+    if (e.origin !== location.origin && !/^https:\/\/(script\.google\.com|[a-z0-9-]+\.googleusercontent\.com)$/.test(e.origin)) return false;
+    const f = document.querySelector('#app iframe'); if (!f) return false;
+    try { for (let w = e.source, i = 0; w && i < 6; i++) { if (w === f.contentWindow) return true; if (w === w.parent) return false; w = w.parent; } } catch (x) {}
+    return false;
+  }
+  function showNote(t, b, quiet) {
+    try {
+      const n = new Notification(t, { body: b, icon: 'icon-192.png', dir: 'rtl', lang: 'ar', silent: !!quiet });
+      n.onclick = () => { try { window.focus(); } catch (x) {} n.close(); };
+    } catch (x) {}
+  }
+  let later = 0; try { later = +localStorage.getItem('noteLater') || 0; } catch (x) {}
+  window.addEventListener('message', e => {
+    const d = e.data; if (d && d.gm === 1 && d.k === 'old' && !old && e.origin === location.origin && fromApp(e)) { old = true; openApp(); return; }
+    if (!canNote || !d || d.gm !== 1 || !fromApp(e)) return;
+    if (d.k === 'hi') { if (Notification.permission === 'default' && Date.now() - later > 7 * 864e5) $('noteBar').classList.remove('hidden'); return; }
+    if (d.k === 'note' && Notification.permission === 'granted') showNote(String(d.t || 'Gawish MOTORS').slice(0, 120), String(d.b || '').slice(0, 300), d.q);
+  });
+  $('noteYes').addEventListener('click', () => {
+    $('noteBar').classList.add('hidden');
+    Promise.resolve(Notification.requestPermission()).then(p => { if (p === 'granted') showNote('الإشعارات اتفعّلت', 'هتظهر لك هنا لما البرنامج يكون مصغّر.'); }).catch(() => {});
+  });
+  $('noteNo').addEventListener('click', () => { $('noteBar').classList.add('hidden'); later = Date.now(); try { localStorage.setItem('noteLater', String(later)); } catch (x) {} });
 
   if (standalone) { openApp(); return; }
 
