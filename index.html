@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="ar" dir="rtl">
 <head>
-<meta charset="utf-8">
+<meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data:; connect-src 'self'; worker-src 'self'; manifest-src 'self'; frame-src 'self' https://script.google.com https://*.googleusercontent.com; object-src 'none'; base-uri 'none'; form-action 'none'">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Gawish MOTORS</title>
 <meta name="description" content="برنامج جاويش موتورز">
@@ -29,7 +29,7 @@
   .hidden { display: none !important; }
 
   /* صفحة التثبيت */
-  #landing { min-height: 100%; display: flex; flex-direction: column; align-items: center;
+  #landing { position: relative; min-height: 100%; display: flex; flex-direction: column; align-items: center;
     padding: calc(32px + env(safe-area-inset-top)) 24px calc(32px + env(safe-area-inset-bottom)); text-align: center; }
   #landing img.logo { width: 128px; height: 128px; border-radius: 28px; box-shadow: 0 8px 28px rgba(0,0,0,.45); }
   h1 { font-size: 24px; margin: 16px 0 4px; }
@@ -57,15 +57,15 @@
     border-radius: 50%; animation: spin .8s linear infinite; }
   @keyframes spin { to { transform: rotate(360deg); } }
   #slow { max-width: 340px; }
-  .sig { font-family: "Cormorant Garamond", Georgia, serif; font-style: italic; font-weight: 300; font-size: 24px;
-    letter-spacing: .04em; color: #d4d4d8; direction: ltr; line-height: 1.2; margin: 0 0 10px; }
+  .sig { font-family: "Cormorant Garamond", Georgia, serif; font-style: italic; font-weight: 300; font-size: 12px;
+    letter-spacing: .04em; color: #b4b4bb; direction: ltr; line-height: 1.2; margin: 0;
+    position: absolute; left: calc(14px + env(safe-area-inset-left)); bottom: calc(10px + env(safe-area-inset-bottom)); }
   /* تفعيل إشعارات الكمبيوتر */
   #noteBar { position: fixed; bottom: 20px; left: 20px; z-index: 5; width: min(360px, calc(100% - 40px)); background: var(--surface);
     border: 1px solid var(--border); border-radius: var(--radius); padding: 16px; box-shadow: 0 12px 40px rgba(0,0,0,.5); }
   #noteBar b { display: block; font-size: 17px; margin-bottom: 12px; }
   #noteBar div { display: flex; gap: 8px; }
   #noteBar .btn { margin: 0; min-height: 44px; font-size: 15px; }
-  #splash .sig { position: absolute; left: 0; right: 0; bottom: calc(34px + env(safe-area-inset-bottom)); margin: 0; }
 </style>
 </head>
 <body>
@@ -153,6 +153,7 @@ const APP_URL = 'https://script.google.com/macros/s/AKfycbzWAFtW4SjCifi00OnTVTIO
     $('openOut').href = APP_URL;
     if (!ready) { showSlow('رابط البرنامج لسه متحطش في الصفحة دي. كلّم المدير.'); $('retry').classList.add('hidden'); return; }
     if (!navigator.onLine) { showSlow('مفيش نت دلوقتي. شغّل النت ودوس حاول تاني.'); return; }
+    try { sessionStorage.setItem('gw_open', '1'); const r = JSON.parse(sessionStorage.getItem('gm_rsm')); if (r && r.full) { $('splash').style.background = r.dark ? '#0B0B0D' : '#E9EBEF'; [...$('splash').children].forEach(x => { x.style.visibility = 'hidden'; }); setTimeout(() => { $('splash').style.background = ''; [...$('splash').children].forEach(x => { x.style.visibility = ''; }); }, 2500); } } catch (x) {}
     const was = document.querySelector('#app iframe'); if (was) was.remove();
     const f = document.createElement('iframe'); f.id = 'gm';
     f.src = old ? APP_URL : 'app.html';
@@ -201,7 +202,9 @@ const APP_URL = 'https://script.google.com/macros/s/AKfycbzWAFtW4SjCifi00OnTVTIO
   });
   $('noteNo').addEventListener('click', () => { $('noteBar').classList.add('hidden'); later = Date.now(); try { localStorage.setItem('noteLater', String(later)); } catch (x) {} });
 
-  if (standalone) { openApp(); return; }
+  /* اللي فاتح من غير تثبيت وعمل ريفرش: يفضل في البرنامج ومايرجعش لصفحة التثبيت */
+  let was = ''; try { was = sessionStorage.getItem('gw_open') || ''; } catch (x) {}
+  if (standalone || was) { openApp(); return; }
 
   // صفحة التثبيت
   $('landing').classList.remove('hidden');

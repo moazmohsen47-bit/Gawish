@@ -1,7 +1,7 @@
 // Gawish MOTORS — service worker: صفحة التطبيق والأيقونات بتفتح من الجهاز على طول، وبتتحدّث في الخلفية للفتحة الجاية.
 // كود البرنامج محفوظ لوحده (gm-app-v1) وبتديره app.html. البيانات ما بتتحفظش هنا خالص.
-const CACHE = 'gawish-shell-v3', APP = 'gm-app-v1';
-const SHELL = ['./index.html', './app.html', './manifest.json', './icon-192.png', './icon-512.png', './icon-maskable-512.png', './apple-touch-icon.png'];
+const CACHE = 'gawish-shell-v4', APP = 'gm-app-v1';
+const SHELL = ['./index.html', './app.html', './manifest.json', './icon-192.png', './icon-512.png', './icon-maskable-512.png', './apple-touch-icon.png', './badge-96.png'];
 
 self.addEventListener('install', e => {
   e.waitUntil(caches.open(CACHE).then(c => c.addAll(SHELL.map(u => new Request(u, { cache: 'reload' })))).then(() => self.skipWaiting()));
@@ -25,4 +25,17 @@ self.addEventListener('fetch', e => {
     return;
   }
   e.respondWith(caches.match(req).then(hit => hit || fetch(req)));
+});
+
+/* إشعارات الموبايل: الكلام بييجي متشفّر من سيرفر جاويش، والجهاز بيفكه هنا */
+self.addEventListener('push', e => {
+  let d = {}; try { d = e.data.json() || {}; } catch (x) { }
+  e.waitUntil(self.registration.showNotification(String(d.t || 'Gawish MOTORS').slice(0, 120), {
+    body: String(d.b || '').slice(0, 300), icon: 'icon-192.png', badge: 'badge-96.png', dir: 'rtl', lang: 'ar', tag: d.g ? String(d.g).slice(0, 60) : undefined, renotify: !!d.g, data: { g: d.g || '' }, vibrate: [180, 90, 180], timestamp: Date.now()
+  }));
+});
+/* الضغطة: البرنامج لو مفتوح ييجي قدامك، ولو مقفول يتفتح */
+self.addEventListener('notificationclick', e => {
+  e.notification.close(); const g = String((e.notification.data || {}).g || ''), ch = /^chat:[\w-]{1,60}$/.test(g) ? g : '';
+  e.waitUntil(self.clients.matchAll({ type: 'window', includeUncontrolled: true }).then(l => { if (ch) l.forEach(c => c.postMessage({ gm: 'open', g: ch })); const w = l.find(c => c.frameType === 'top-level' && c.url.startsWith(self.registration.scope)); return w ? w.focus() : self.clients.openWindow('./?source=app' + (ch ? '&g=' + encodeURIComponent(ch) : '')); }));
 });

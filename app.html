@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="ar" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<html lang="ar" dir="rtl"><head><meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src data: https://fonts.gstatic.com; img-src 'self' data: blob:; media-src data: blob:; connect-src 'self' data: blob: https://script.google.com https://*.googleusercontent.com; worker-src 'self'; manifest-src 'self'; frame-src 'self' blob: data:; object-src 'none'; base-uri 'none'; form-action 'none'"><meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="robots" content="noindex"><link rel="icon" href="data:,"><title>Gawish MOTORS</title>
 <link rel="preconnect" href="https://script.google.com" crossorigin><link rel="preconnect" href="https://script.googleusercontent.com" crossorigin>
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&display=swap" media="print" onload="this.media='all'">
@@ -25,14 +25,17 @@
 
   /* الجهاز المتذكَّر: طلب الدخول بيتبعت من أول لحظة */
   var meta = {}; try { meta = JSON.parse(localStorage.getItem('gm_meta_v1')) || {}; } catch (e) { }
-  if (meta.dev) { window.GM_PRE = { dev: meta.dev, p: send({ fn: 'dlogin', dev: meta.dev, withData: 1, token: null }).catch(function () { throw Object.assign(new Error('تعذر الاتصال بالخادم'), { net: true }); }) }; window.GM_PRE.p.catch(function () { }); }
+  /* ريفرش: البيانات لسه في نفس التابة، فالبرنامج بيفتح منها على طول من غير طلب دخول ومن غير شاشة سودا */
+  var rs = null; try { rs = JSON.parse(sessionStorage.getItem('gm_rsm')); if (!rs || !rs.full || Date.now() - rs.t > 28800000 || (rs.idle && Date.now() >= rs.idle)) rs = null; } catch (e) { }
+  if (rs) { document.documentElement.style.background = document.body.style.background = rs.dark ? '#0B0B0D' : '#E9EBEF'; document.getElementById('auth').style.visibility = 'hidden'; setTimeout(function () { var x = document.getElementById('bootmsg'); if (x) { document.getElementById('auth').style.visibility = ''; x.style.color = rs.dark ? '' : '#14161B'; } }, 1500); }
+  if (meta.dev && !rs) { window.GM_PRE = { dev: meta.dev, p: send({ fn: 'dlogin', dev: meta.dev, withData: 1, token: null }).catch(function () { throw Object.assign(new Error('تعذر الاتصال بالخادم'), { net: true }); }) }; window.GM_PRE.p.catch(function () { }); }
 
   function good(a, v) {
     if (!a || !a.js || !a.css || !a.b) return Promise.resolve(false); if (!window.crypto || !crypto.subtle) return Promise.resolve(true);
     return crypto.subtle.digest('SHA-256', new TextEncoder().encode(a.css + a.g3 + a.js)).then(function (h) { return [].map.call(new Uint8Array(h), function (x) { return ('0' + x.toString(16)).slice(-2); }).join('') === v; });
   }
   function start(a, v) {
-    if (done) return; done = true; V = v; document.body.innerHTML = a.b; var s = document.createElement('style'); s.textContent = a.css; document.head.appendChild(s); var o = document.getElementById('bootcss'); if (o) o.remove();
+    if (done) return; done = true; V = v; document.documentElement.style.background = document.body.style.background = ''; document.body.innerHTML = a.b; var s = document.createElement('style'); s.textContent = a.css; document.head.appendChild(s); var o = document.getElementById('bootcss'); if (o) o.remove();
     [a.g3, a.js].forEach(function (t) { var x = document.createElement('script'); x.text = t; document.body.appendChild(x); });
   }
   function save(r) { return caches.open(STORE).then(function (c) { return c.put(KEY, new Response(JSON.stringify({ v: r.v, a: r.a }))); }); }
