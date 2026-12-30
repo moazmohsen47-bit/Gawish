@@ -60,6 +60,10 @@
   .sig { font-family: "Cormorant Garamond", Georgia, serif; font-style: italic; font-weight: 300; font-size: 12px;
     letter-spacing: .04em; color: #b4b4bb; direction: ltr; line-height: 1.2; margin: 0;
     position: absolute; left: calc(14px + env(safe-area-inset-left)); bottom: calc(10px + env(safe-area-inset-bottom)); }
+  #pushAsk { position: fixed; left: 16px; right: 16px; bottom: calc(20px + env(safe-area-inset-bottom)); z-index: 6; max-width: 420px; margin: 0 auto; background: var(--surface);
+    border: 1px solid var(--border); border-radius: 20px; padding: 20px; box-shadow: 0 0 0 200vmax rgba(0,0,0,.55); }
+  #pushAsk b { font-size: 19px; } #pushAsk p { margin: 6px 0 16px; color: var(--muted); line-height: 1.8; }
+  #pushAsk div { display: flex; gap: 10px; } #pushAsk .btn { margin: 0; }
   /* تفعيل إشعارات الكمبيوتر */
   #noteBar { position: fixed; bottom: 20px; left: 20px; z-index: 5; width: min(360px, calc(100% - 40px)); background: var(--surface);
     border: 1px solid var(--border); border-radius: var(--radius); padding: 16px; box-shadow: 0 12px 40px rgba(0,0,0,.5); }
@@ -81,6 +85,10 @@
       <a class="btn ghost" id="openOut" target="_blank" rel="noopener">افتح في المتصفح</a>
     </div>
     <div class="sig">Moaz Mohsen</div>
+  </div>
+  <div id="pushAsk" class="hidden" role="dialog" aria-label="الإشعارات">
+    <b>فعّل الإشعارات</b><p>هتوصلك على الموبايل حتى والبرنامج مقفول. دوس تفعيل، وبعدها «سماح».</p>
+    <div><button class="btn primary" id="paYes" type="button">تفعيل</button><button class="btn ghost" id="paNo" type="button">مش دلوقتي</button></div>
   </div>
   <div id="noteBar" class="hidden" role="dialog" aria-label="إشعارات الكمبيوتر">
     <b>تظهر لك الإشعارات على الكمبيوتر؟</b>
@@ -189,6 +197,12 @@ const APP_URL = 'https://script.google.com/macros/s/AKfycbzWAFtW4SjCifi00OnTVTIO
       n.onclick = () => { try { window.focus(); } catch (x) {} n.close(); };
     } catch (x) {}
   }
+  /* الآيفون بيرفض سؤال «سماح» لو الضغطة جت من جوه إطار، فالسؤال بيطلع من هنا. البرنامج (نفس الموقع) بينادي gwAsk ويستنى الرد */
+  let askCb = null; const askEnd = v => { $('pushAsk').classList.add('hidden'); const f = askCb; askCb = null; if (f) f(v); };
+  window.gwAsk = f => { if (askCb) askEnd('default'); askCb = f; $('pushAsk').classList.remove('hidden'); };
+  $('paYes').addEventListener('click', () => { let q; try { q = Notification.requestPermission(); } catch (x) { return askEnd('default'); } Promise.resolve(q).then(askEnd, () => askEnd('default')); });
+  $('paNo').addEventListener('click', () => askEnd('default'));
+
   let later = 0; try { later = +localStorage.getItem('noteLater') || 0; } catch (x) {}
   window.addEventListener('message', e => {
     const d = e.data; if (d && d.gm === 1 && d.k === 'old' && !old && e.origin === location.origin && fromApp(e)) { old = true; openApp(); return; }

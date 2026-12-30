@@ -1,6 +1,6 @@
 // Gawish MOTORS — service worker: صفحة التطبيق والأيقونات بتفتح من الجهاز على طول، وبتتحدّث في الخلفية للفتحة الجاية.
 // كود البرنامج محفوظ لوحده (gm-app-v1) وبتديره app.html. البيانات ما بتتحفظش هنا خالص.
-const CACHE = 'gawish-shell-v4', APP = 'gm-app-v1';
+const CACHE = 'gawish-shell-v5', APP = 'gm-app-v1';
 const SHELL = ['./index.html', './app.html', './manifest.json', './icon-192.png', './icon-512.png', './icon-maskable-512.png', './apple-touch-icon.png', './badge-96.png'];
 
 self.addEventListener('install', e => {
@@ -31,7 +31,7 @@ self.addEventListener('fetch', e => {
 self.addEventListener('push', e => {
   let d = {}; try { d = e.data.json() || {}; } catch (x) { }
   e.waitUntil(self.registration.showNotification(String(d.t || 'Gawish MOTORS').slice(0, 120), {
-    body: String(d.b || '').slice(0, 300), icon: 'icon-192.png', badge: 'badge-96.png', dir: 'rtl', lang: 'ar', tag: d.g ? String(d.g).slice(0, 60) : undefined, renotify: !!d.g, data: { g: d.g || '' }, vibrate: [180, 90, 180], timestamp: Date.now()
+    body: String(d.b || '').slice(0, 300), icon: 'icon-192.png', badge: 'badge-96.png', dir: 'rtl', lang: 'ar', tag: d.g ? String(d.g).slice(0, 60) : undefined, renotify: !!d.g, data: { g: d.g || '' }, silent: false, vibrate: [300, 120, 300, 120, 300], timestamp: Date.now()
   }));
 });
 /* الضغطة: البرنامج لو مفتوح ييجي قدامك، ولو مقفول يتفتح */
